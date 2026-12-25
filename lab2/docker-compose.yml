@@ -1,0 +1,58 @@
+services:
+  nextcloud:
+    image: nextcloud:29.0.6
+    container_name: nextcloud # на это имя будет завязана настройка забикса далее, так что лучше не менять
+    ports:
+      - "8080:80"
+    volumes:
+      - nc-data:/var/www/html/data
+
+  loki: # сервис-обработчик логов
+    image: grafana/loki:2.9.0
+    container_name: loki
+    ports:
+      - "3100:3100"
+    command: -config.file=/etc/loki/local-config.yaml # запуск с дефолтным конфигом
+
+  alloy: # сервис-сборщик логов
+    image: grafana/alloy:v1.11.3
+    container_name: alloy
+    volumes:
+      - nc-data:/opt/nc_data:ro
+      - ./config.alloy:/etc/alloy/config.alloy:ro
+    command:
+      - run
+      - /etc/alloy/config.alloy
+      - --storage.path=/var/lib/alloy/data
+
+  grafana: # сервис визуализации
+    environment:
+      - GF_PATHS_PROVISIONING=/etc/grafana/provisioning
+      - GF_AUTH_ANONYMOUS_ENABLED=true
+      - GF_AUTH_ANONYMOUS_ORG_ROLE=Admin
+    command: /run.sh
+    image: grafana/grafana:11.2.0
+    container_name: grafana
+    ports:
+      - "127.0.0.1:3000:3000"
+
+  prometheus:
+    image: prom/prometheus:v3.5.0
+    container_name: prometheus
+    ports:
+      - "9090:9090"
+    volumes:
+      - ./prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus-data:/prometheus
+
+  blackbox-exporter:
+    image: prom/blackbox-exporter:v0.27.0
+    container_name: blackbox-exporter
+    ports:
+      - "9115:9115"
+    volumes:
+      - ./blackbox.yml:/etc/blackbox_exporter/config.yml:ro
+
+volumes:
+  nc-data:
+  prometheus-data:
