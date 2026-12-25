@@ -1,0 +1,10 @@
+modules:
+  nextcloud_http:
+    prober: http
+    timeout: 5s
+    http:
+      method: GET
+      valid_status_codes: [200]
+      preferred_ip_protocol: ip4
+      fail_if_body_not_matches_regexp:
+        - '"maintenance"\s*:\s*false'
