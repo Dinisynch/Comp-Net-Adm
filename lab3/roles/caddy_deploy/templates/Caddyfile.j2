@@ -1,0 +1,20 @@
+{{ domain_name }} {
+    tls internal
+
+    root * {{ site_root }}
+    file_server
+
+    encode zstd gzip
+
+    header {
+        X-Lab-Number "3"
+        X-Content-Type-Options "nosniff"
+        X-Frame-Options "SAMEORIGIN"
+    }
+
+    log {
+        output file {{ log.file }}
+        format json
+        level {{ log.level }}
+    }
+}
