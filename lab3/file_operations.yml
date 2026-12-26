@@ -1,0 +1,56 @@
+---
+- name: File operations
+  hosts: my_servers
+  connection: local
+  gather_facts: false
+
+  vars:
+    file_path: "{{ lookup('env', 'HOME') }}/test.txt"
+
+  tasks:
+    - name: Create a file with initial content
+      ansible.builtin.copy:
+        dest: "{{ file_path }}"
+        content: "test_file_content\n"
+        mode: '0644'
+
+    - name: Read file content
+      ansible.builtin.command:
+        cmd: "cat {{ file_path }}"
+      register: initial_content
+      changed_when: false
+
+    - name: Show initial content
+      ansible.builtin.debug:
+        msg: "{{ initial_content.stdout }}"
+
+    - name: Change file content
+      ansible.builtin.copy:
+        dest: "{{ file_path }}"
+        content: "updated_file_content\n"
+        mode: '0644'
+
+    - name: Read updated file content
+      ansible.builtin.command:
+        cmd: "cat {{ file_path }}"
+      register: updated_content
+      changed_when: false
+
+    - name: Show updated content
+      ansible.builtin.debug:
+        msg: "{{ updated_content.stdout }}"
+
+    - name: Delete file
+      ansible.builtin.file:
+        path: "{{ file_path }}"
+        state: absent
+
+    - name: Check that file was deleted
+      ansible.builtin.stat:
+        path: "{{ file_path }}"
+      register: file_status
+
+    - name: Show deletion result
+      ansible.builtin.debug:
+        msg: "File successfully deleted"
+      when: not file_status.stat.exists
